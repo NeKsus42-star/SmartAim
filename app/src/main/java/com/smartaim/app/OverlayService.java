@@ -6,16 +6,22 @@ import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.os.IBinder;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.WindowManager;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.widget.*;
 
 public class OverlayService extends Service {
 
     private WindowManager wm;
     private LinearLayout panel;
+    private LinearLayout controls;
+    private WindowManager.LayoutParams params;
+
     private boolean active = false;
+    private boolean minimized = false;
+
+    private float startX, startY;
+    private int oldX, oldY;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -30,42 +36,105 @@ public class OverlayService extends Service {
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(20, 20, 20, 20);
-        panel.setBackgroundColor(0xDD151923);
+        panel.setPadding(12, 12, 12, 12);
+        panel.setBackgroundColor(0xDD101820);
 
         TextView title = new TextView(this);
         title.setText("SMART AIM");
         title.setTextColor(Color.CYAN);
-        title.setTextSize(18);
+        title.setTextSize(16);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(12, 20, 12, 20);
         panel.addView(title);
+
+        controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        panel.addView(controls);
+
+        TextView status = new TextView(this);
+        status.setText("OFFLINE");
+        status.setTextColor(Color.RED);
+        status.setGravity(Gravity.CENTER);
+        controls.addView(status);
 
         Button toggle = new Button(this);
         toggle.setText("START");
-        panel.addView(toggle);
+        controls.addView(toggle);
 
         toggle.setOnClickListener(v -> {
             active = !active;
             toggle.setText(active ? "STOP" : "START");
+            status.setText(active ? "TEST MODE" : "OFFLINE");
+            status.setTextColor(active ? Color.GREEN : Color.RED);
+        });
+
+        Button minimize = new Button(this);
+        minimize.setText("СВЕРНУТЬ");
+        controls.addView(minimize);
+
+        minimize.setOnClickListener(v -> {
+            minimized = true;
+            controls.setVisibility(android.view.View.GONE);
+            title.setText("SA");
+            params.width = 120;
+            wm.updateViewLayout(panel, params);
         });
 
         Button close = new Button(this);
         close.setText("CLOSE");
-        panel.addView(close);
-
+        controls.addView(close);
         close.setOnClickListener(v -> stopSelf());
 
-        WindowManager.LayoutParams params =
-            new WindowManager.LayoutParams(
-                280,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-            );
+        params = new WindowManager.LayoutParams(
+            320,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        );
 
         params.gravity = Gravity.TOP | Gravity.LEFT;
         params.x = 20;
         params.y = 150;
+
+        title.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+
+                case MotionEvent.ACTION_DOWN:
+                    oldX = params.x;
+                    oldY = params.y;
+                    startX = event.getRawX();
+                    startY = event.getRawY();
+                    return true;
+
+                case MotionEvent.ACTION_MOVE:
+                    params.x = oldX +
+                        (int)(event.getRawX() - startX);
+
+                    params.y = oldY +
+                        (int)(event.getRawY() - startY);
+
+                    wm.updateViewLayout(panel, params);
+                    return true;
+
+                case MotionEvent.ACTION_UP:
+                    if (Math.abs(event.getRawX() - startX) < 10
+                        && Math.abs(event.getRawY() - startY) < 10
+                        && minimized) {
+
+                        minimized = false;
+                        controls.setVisibility(
+                            android.view.View.VISIBLE
+                        );
+
+                        title.setText("SMART AIM");
+                        params.width = 320;
+                        wm.updateViewLayout(panel, params);
+                    }
+                    return true;
+            }
+            return false;
+        });
 
         wm.addView(panel, params);
     }
