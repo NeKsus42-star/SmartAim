@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+
     <application
         android:label="SmartAim"
         android:theme="@android:style/Theme.Material.NoActionBar"
@@ -16,6 +18,11 @@
             </intent-filter>
 
         </activity>
+
+        <service
+            android:name=".OverlayService"
+            android:exported="false"/>
+
     </application>
 
 </manifest>
