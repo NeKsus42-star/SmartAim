@@ -72,7 +72,13 @@ public class MainActivity extends Activity {
         addSlider(layout, "Prediction Strength");
         addSlider(layout, "Joystick Radius");
         addSlider(layout, "Projectile Speed");
+Button training = new Button(this);
+training.setText("ТРЕНИРОВКА");
+layout.addView(training);
 
+training.setOnClickListener(v -> {
+    setContentView(new TrainingView(this));
+});
         ScrollView scroll = new ScrollView(this);
         scroll.addView(layout);
         setContentView(scroll);
