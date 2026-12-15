@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
         layout.setBackgroundColor(Color.rgb(15, 18, 25));
 
         TextView title = new TextView(this);
-        title.setText("SMART AIM v1.1");
+        title.setText("SMART AIM v1.2");
         title.setTextSize(28);
         title.setTextColor(Color.CYAN);
         layout.addView(title);
